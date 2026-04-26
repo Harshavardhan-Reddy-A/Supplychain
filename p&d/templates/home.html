@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="main">
+<h1>Smart Supply Chain</h1>
+
+<div class="card">
+<button onclick="location.href='/producer'">Producer</button>
+<button onclick="location.href='/consumer'">Consumer</button>
+</div>
+</div>
+
+<div class="sidebar">
+<h3>Live Feed</h3>
+<ul id="inventory"></ul>
+<ul id="logs"></ul>
+</div>
+
+<script>
+async function loadStatus(){
+ let r=await fetch("/status");
+ let d=await r.json();
+
+ let inv=document.getElementById("inventory");
+ inv.innerHTML="";
+
+ inv.innerHTML+="<h4>Buffer</h4>";
+ if(Object.keys(d.buffer).length===0) inv.innerHTML+="<li>No items</li>";
+ else for(let i in d.buffer) inv.innerHTML+=`<li>${i}: ${d.buffer[i]}</li>`;
+
+ inv.innerHTML+="<h4>Warehouse 1</h4>";
+ if(Object.keys(d.warehouses.W1).length===0) inv.innerHTML+="<li>No items</li>";
+ else for(let i in d.warehouses.W1) inv.innerHTML+=`<li>${i}: ${d.warehouses.W1[i]}</li>`;
+
+ inv.innerHTML+="<h4>Warehouse 2</h4>";
+ if(Object.keys(d.warehouses.W2).length===0) inv.innerHTML+="<li>No items</li>";
+ else for(let i in d.warehouses.W2) inv.innerHTML+=`<li>${i}: ${d.warehouses.W2[i]}</li>`;
+
+ let logs=document.getElementById("logs");
+ logs.innerHTML="<h4>Logs</h4>";
+ d.logs.forEach(l=>logs.innerHTML+=`<li>${l}</li>`);
+}
+setInterval(loadStatus,1000);
+</script>
+
+</body>
+</html>

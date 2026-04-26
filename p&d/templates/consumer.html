@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="main">
+<div class="header">
+<button onclick="location.href='/'">Home</button>
+<h2>Consumer Panel</h2>
+</div>
+
+<div class="card">
+
+<select id="branch">
+<option value="B1">Branch 1 (Warehouse 1)</option>
+<option value="B2">Branch 2 (Warehouse 2)</option>
+</select>
+
+<select id="itemSelect"></select>
+<input id="qty" type="number" placeholder="Qty">
+
+<button onclick="consume()">Consume</button>
+
+<!-- ✅ Message Display -->
+<p id="msg"></p>
+
+</div>
+</div>
+
+<div class="sidebar">
+<h3>Live Feed</h3>
+<ul id="inventory"></ul>
+<ul id="logs"></ul>
+</div>
+
+<script>
+async function loadStatus(){
+ let r = await fetch("/status");
+ let d = await r.json();
+
+ let selectedBranch = branch.value;
+ let warehouse = selectedBranch === "B1" ? "W1" : "W2";
+
+ // ✅ Show only selected warehouse items
+ itemSelect.innerHTML = "";
+
+ if(Object.keys(d.warehouses[warehouse]).length === 0){
+   itemSelect.innerHTML = "<option disabled selected>No items available</option>";
+ } else {
+   for(let i in d.warehouses[warehouse]){
+     itemSelect.innerHTML += `<option value="${i}">${i} (${d.warehouses[warehouse][i]})</option>`;
+   }
+ }
+
+ // Inventory display
+ let inv = document.getElementById("inventory");
+ inv.innerHTML = "<h4>Buffer</h4>";
+
+ for(let i in d.buffer)
+  inv.innerHTML += `<li>${i}: ${d.buffer[i]}</li>`;
+
+ inv.innerHTML += "<h4>Warehouse 1</h4>";
+ for(let i in d.warehouses.W1)
+  inv.innerHTML += `<li>${i}: ${d.warehouses.W1[i]}</li>`;
+
+ inv.innerHTML += "<h4>Warehouse 2</h4>";
+ for(let i in d.warehouses.W2)
+  inv.innerHTML += `<li>${i}: ${d.warehouses.W2[i]}</li>`;
+
+ let logs = document.getElementById("logs");
+ logs.innerHTML = "<h4>Logs</h4>";
+ d.logs.forEach(l => logs.innerHTML += `<li>${l}</li>`);
+}
+
+// ✅ Update items when branch changes
+branch.addEventListener("change", loadStatus);
+
+async function consume(){
+ if(!itemSelect.value){
+   alert("No item selected");
+   return;
+ }
+
+ if(!qty.value || qty.value <= 0){
+   alert("Enter valid quantity");
+   return;
+ }
+
+ let res = await fetch("/consume",{
+   method:"POST",
+   headers:{"Content-Type":"application/x-www-form-urlencoded"},
+   body:`branch=${branch.value}&item=${itemSelect.value}&quantity=${qty.value}`
+ });
+
+ let data = await res.json();
+
+ // ✅ Show success / failure message
+ if(data.success){
+   msg.innerText = "Consumed successfully";
+   msg.className = "success";
+ } else {
+   msg.innerText = "Consume failed";
+   msg.className = "error";
+ }
+
+ qty.value = "";
+
+ await loadStatus(); // refresh after action
+}
+
+// Optional refresh (safe, not too fast)
+setInterval(loadStatus,3000);
+
+loadStatus();
+</script>
+
+</body>
+</html>
